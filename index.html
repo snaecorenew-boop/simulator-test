@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>폐유 정제 공정 시뮬레이터</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --panel: #101a2c;
+      --panel-2: #152238;
+      --line: #28405d;
+      --text: #e8f0fb;
+      --muted: #9fb3ca;
+      --cyan: #38bdf8;
+      --blue: #60a5fa;
+      --green: #22c55e;
+      --yellow: #f59e0b;
+      --orange: #fb923c;
+      --purple: #a78bfa;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(56,189,248,0.18), transparent 22%),
+        radial-gradient(circle at top right, rgba(167,139,250,0.12), transparent 18%),
+        linear-gradient(180deg, #06101b 0%, #08111f 100%);
+    }
+
+    .app {
+      max-width: 1540px;
+      margin: 0 auto;
+      padding: 22px;
+    }
+
+    .hero, .card, .stage {
+      background: rgba(16,26,44,0.88);
+      border: 1px solid rgba(148,163,184,0.18);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.22);
+    }
+
+    .hero {
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+    }
+
+    .hero p {
+      margin: 6px 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+    }
+
+    .section-title {
+      margin: 16px 0 10px;
+      color: #cfe1f6;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .inputs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 13px;
+      color: #cfddf0;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      background: #091321;
+      color: #f8fbff;
+      border: 1px solid #31445c;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.16);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .btn-start { background: var(--green); color: #041209; }
+    .btn-pause { background: var(--yellow); color: #2d1700; }
+    .btn-reset { background: var(--cyan); color: #04151d; }
+    .btn-filter {
+      background: #1d2a3d;
+      color: #f8fbff;
+      border: 1px solid #3a4f69;
+      margin-top: auto;
+    }
+
+    .hint, .footer-note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(120px,1fr));
+      gap: 12px;
+    }
+
+    .stat {
+      background: #091321;
+      border: 1px solid #24364a;
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .stat .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .stat .value {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: 1fr 40px 1fr 40px 1fr 40px 1fr;
+      gap: 10px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #7dd3fc;
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    .stage {
+      border-radius: 18px;
+      padding: 16px;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage::after {
+      content: "";
+      position: absolute;
+      right: -25px;
+      bottom: -25px;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .stage h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .badge {
+      display: inline-flex;
+      width: max-content;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: #091321;
+      border: 1px solid #2d4259;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #d6e7f8;
+    }
+
+    .amount {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: #dce9f7;
+    }
+
+    .meter {
+      width: 100%;
+      height: 14px;
+      background: #091321;
+      border: 1px solid #24364a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter > span {
+      display: block;
+      width: 0%;
+      height: 100%;
+      transition: width 0.15s linear;
+      border-radius: 999px;
+    }
+
+    .fill-heat span { background: linear-gradient(90deg, #f59e0b, #f97316); }
+    .fill-pre span { background: linear-gradient(90deg, #38bdf8, #06b6d4); }
+    .fill-first span { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+    .fill-second span { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .fill-prod span { background: linear-gradient(90deg, #60a5fa, #22c55e); }
+    .fill-speed span { background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444); }
+
+    .warning {
+      border-color: rgba(245,158,11,0.7) !important;
+      box-shadow: inset 0 0 0 1px rgba(245,158,11,0.18);
+    }
+
+    .danger {
+      border-color: rgba(239,68,68,0.78) !important;
+      box-shadow: inset 0 0 0 1px rgba(239,68,68,0.24);
+    }
+
+    .chart-wrap {
+      background: #091321;
+      border: 1px solid #24364a;
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #dbe7f7;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    canvas {
+      width: 100%;
+      height: 340px;
+      display: block;
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+      border-radius: 12px;
+    }
+
+    .log-box {
+      background: #091321;
+      border: 1px solid #24364a;
+      border-radius: 14px;
+      max-height: 320px;
+      overflow: auto;
+      padding: 8px;
+    }
+
+    .log-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(148,163,184,0.10);
+      font-size: 14px;
+      line-height: 1.5;
+      color: #dfeaf8;
+    }
+
+    .log-item:last-child { border-bottom: none; }
+
+    .log-time {
+      color: #7dd3fc;
+      font-weight: 800;
+      margin-right: 8px;
+    }
+
+    @media (max-width: 1240px) {
+      .pipeline { grid-template-columns: 1fr; }
+      .arrow { transform: rotate(90deg); min-height: 20px; }
+    }
+
+    @media (max-width: 980px) {
+      .grid-top { grid-template-columns: 1fr; }
+      .inputs { grid-template-columns: repeat(2, minmax(160px,1fr)); }
+    }
+
+    @media (max-width: 620px) {
+      .inputs, .stats { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 24px; }
+      canvas { height: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero">
+      <h1>폐유 정제 공정 시뮬레이터</h1>
+      <p>폐유가 <strong>가열통 → 전처리 → 1차 정제 → 2차 정제 → 최종 저장</strong> 순서로 이동하는 공정을 시뮬레이션합니다.</p>
+      <p>사용자가 직접 <strong>유입 유량, 각 장비 용량, 대기시간, 처리시간, 배출량, 필터 속도저하 규칙, 배속</strong>을 설정할 수 있습니다.</p>
+    </section>
+
+    <section class="grid-top">
+      <div class="card">
+        <h2>운전 조건 설정</h2>
+
+        <div class="section-title">기본 설정</div>
+        <div class="inputs">
+          <div class="field">
+            <label for="feedRate">원료 유입 유량 (L/min)</label>
+            <input id="feedRate" type="number" min="1" step="1" value="30" />
+          </div>
+          <div class="field">
+            <label for="speedMultiplier">배속</label>
+            <select id="speedMultiplier">
+              <option value="1">1x</option>
+              <option value="2">2x</option>
+              <option value="4">4x</option>
+              <option value="8">8x</option>
+              <option value="16">16x</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-title">장비 용량 (L)</div>
+        <div class="inputs">
+          <div class="field">
+            <label for="heatCap">가열통 용량</label>
+            <input id="heatCap" type="number" min="10" step="1" value="200" />
+          </div>
+          <div class="field">
+            <label for="preCap">전처리 하우징 용량</label>
+            <input id="preCap" type="number" min="10" step="1" value="120" />
+          </div>
+          <div class="field">
+            <label for="firstCap">1차 정제 하우징 용량</label>
+            <input id="firstCap" type="number" min="10" step="1" value="100" />
+          </div>
+          <div class="field">
+            <label for="secondCap">2차 정제 하우징 용량</label>
+            <input id="secondCap" type="number" min="10" step="1" value="80" />
+          </div>
+        </div>
+
+        <div class="section-title">가열통 시간 설정 (초)</div>
+        <div class="inputs">
+          <div class="field">
+            <label for="heatWait">가열통 대기시간</label>
+            <input id="heatWait" type="number" min="0" step="0.1" value="8" />
+          </div>
+          <div class="field">
+            <label for="heatProcess">가열통 처리시간</label>
+            <input id="heatProcess" type="number" min="0" step="0.1" value="6" />
+          </div>
+        </div>
+
+        <div class="section-title">전처리 시간 설정 (초)</div>
+        <div class="inputs">
+          <div class="field">
+            <label for="preWait">전처리 대기시간</label>
+            <input id="preWait" type="number" min="0" step="0.1" value="2" />
+          </div>
+          <div class="field">
+            <label for="preProcess">전처리 처리시간</label>
+            <input id="preProcess" type="number" min="0" step="0.1" value="6" />
+          </div>
+        </div>
+
+        <div class="section-title">1차 정제 시간 설정 (초)</div>
+        <div class="inputs">
+          <div class="field">
+            <label for="firstWait">1차 정제 대기시간</label>
+            <input id="firstWait" type="number" min="0" step="0.1" value="2" />
+          </div>
+          <div class="field">
+            <label for="firstProcess">1차 정제 처리시간</label>
+            <input id="firstProcess" type="number" min="0" step="0.1" value="8" />
+          </div>
+        </div>
+
+        <div class="section-title">2차 정제 시간 설정 (초)</div>
+        <div class="inputs">
+          <div class="field">
+            <label for="secondWait">2차 정제 대기시간</label>
+            <input id="secondWait" type="number" min="0" step="0.1" value="2" />
+          </div>
+          <div class="field">
+            <label for="secondProcess">2차 정제 처리시간</label>
+            <input id="secondProcess" type="number" min="0" step="0.1" value="10" />
+          </div>
+        </div>
+
+        <div class="section-title">각 하우징 최대 배출량 (L/min)</div>
+        <div class="inputs">
+          <div class="field">
+            <label for="preOutRate">전처리 배출량</label>
+            <input id="preOutRate" type="number" min="1" step="1" value="25" />
+          </div>
+          <div class="field">
+            <label for="firstOutRate">1차 정제 배출량</label>
+            <input id="firstOutRate" type="number" min="1" step="1" value="20" />
+          </div>
+          <div class="field">
+            <label for="secondOutRate">2차 정제 배출량</label>
+            <input id="secondOutRate" type="number" min="1" step="1" value="18" />
+          </div>
+        </div>
+
+        <div class="section-title">필터 속도저하 설정</div>
+        <div class="inputs">
+          <div class="field">
+            <label for="preDegStepLiters">전처리: 처리용량 기준 (L)</label>
+            <input id="preDegStepLiters" type="number" min="0.1" step="0.1" value="20" />
+          </div>
+          <div class="field">
+            <label for="preDegStepPercent">전처리: 기준당 처리속도 감소율 (%)</label>
+            <input id="preDegStepPercent" type="number" min="0" step="0.01" value="0.2" />
+          </div>
+
+          <div class="field">
+            <label for="firstDegStepLiters">1차: 처리용량 기준 (L)</label>
+            <input id="firstDegStepLiters" type="number" min="0.1" step="0.1" value="20" />
+          </div>
+          <div class="field">
+            <label for="firstDegStepPercent">1차: 기준당 처리속도 감소율 (%)</label>
+            <input id="firstDegStepPercent" type="number" min="0" step="0.01" value="0.2" />
+          </div>
+
+          <div class="field">
+            <label for="secondDegStepLiters">2차: 처리용량 기준 (L)</label>
+            <input id="secondDegStepLiters" type="number" min="0.1" step="0.1" value="20" />
+          </div>
+          <div class="field">
+            <label for="secondDegStepPercent">2차: 기준당 처리속도 감소율 (%)</label>
+            <input id="secondDegStepPercent" type="number" min="0" step="0.01" value="0.2" />
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button class="btn-start" id="startBtn">시작</button>
+          <button class="btn-pause" id="pauseBtn">일시정지</button>
+          <button class="btn-reset" id="resetBtn">설정 적용 + 초기화</button>
+        </div>
+
+        <div class="hint">
+          숫자를 바꾼 뒤에는 <strong>설정 적용 + 초기화</strong>를 눌러야 반영됩니다. 배속은 실행 중에도 변경됩니다. 필터 성능은 이제 <strong>품질</strong>이 아니라 <strong>처리속도 감소</strong>를 의미합니다.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>운전 현황</h2>
+        <div class="stats">
+          <div class="stat">
+            <div class="label">가동 시간</div>
+            <div class="value" id="timeStat">0.0 s</div>
+          </div>
+          <div class="stat">
+            <div class="label">가열 배치 수</div>
+            <div class="value" id="cycleStat">0</div>
+          </div>
+          <div class="stat">
+            <div class="label">현재 배속</div>
+            <div class="value" id="speedStat">1x</div>
+          </div>
+          <div class="stat">
+            <div class="label">누적 생산량</div>
+            <div class="value" id="productStat">0.0 L</div>
+          </div>
+          <div class="stat">
+            <div class="label">원료 유입</div>
+            <div class="value" id="feedStat">0.0 L/min</div>
+          </div>
+          <div class="stat">
+            <div class="label">그래프 샘플 수</div>
+            <div class="value" id="sampleStat">0</div>
+          </div>
+        </div>
+
+        <div class="footer-note">
+          필터는 처리한 누적 용량에 따라 처리속도가 감소합니다. 예: <strong>20L마다 0.2% 감소</strong>. 이 기준과 감소율은 각 하우징마다 직접 수정할 수 있습니다.
+        </div>
+      </div>
+    </section>
+
+    <section class="pipeline">
+      <div class="stage" id="heatCard">
+        <h3>가열통</h3>
+        <div class="badge" id="heatMode">대기</div>
+        <div class="amount" id="heatAmount">0.0 / 0.0 L</div>
+        <div class="meter fill-heat"><span id="heatFill"></span></div>
+        <div class="mini-row"><span>상태</span><strong id="heatStateText">준비</strong></div>
+        <div class="sub" id="heatStatus">준비 중</div>
+        <div class="sub" id="heatExtra">대기 0초 / 처리 0초</div>
+      </div>
+
+      <div class="arrow">→</div>
+
+      <div class="stage" id="preCard">
+        <h3>전처리 하우징</h3>
+        <div class="badge">전처리</div>
+        <div class="amount" id="preAmount">0.0 / 0.0 L</div>
+        <div class="meter fill-pre"><span id="preFill"></span></div>
+        <div class="mini-row"><span>대기 / 처리 / 준비</span><strong id="prePhase">0.0 / 0.0 / 0.0 L</strong></div>
+        <div class="sub" id="preStatus">대기 중</div>
+        <div class="mini-row"><span>현재 처리속도</span><strong id="preSpeedText">100.0%</strong></div>
+        <div class="meter fill-speed"><span id="preSpeedFill" style="width:100%"></span></div>
+        <button class="btn-filter" onclick="replaceFilter('pre')">전처리 필터 교체</button>
+      </div>
+
+      <div class="arrow">→</div>
+
+      <div class="stage" id="firstCard">
+        <h3>1차 정제 하우징</h3>
+        <div class="badge">1차 정제</div>
+        <div class="amount" id="firstAmount">0.0 / 0.0 L</div>
+        <div class="meter fill-first"><span id="firstFill"></span></div>
+        <div class="mini-row"><span>대기 / 처리 / 준비</span><strong id="firstPhase">0.0 / 0.0 / 0.0 L</strong></div>
+        <div class="sub" id="firstStatus">대기 중</div>
+        <div class="mini-row"><span>현재 처리속도</span><strong id="firstSpeedText">100.0%</strong></div>
+        <div class="meter fill-speed"><span id="firstSpeedFill" style="width:100%"></span></div>
+        <button class="btn-filter" onclick="replaceFilter('first')">1차 필터 교체</button>
+      </div>
+
+      <div class="arrow">→</div>
+
+      <div class="stage" id="secondCard">
+        <h3>2차 정제 하우징</h3>
+        <div class="badge">2차 정제</div>
+        <div class="amount" id="secondAmount">0.0 / 0.0 L</div>
+        <div class="meter fill-second"><span id="secondFill"></span></div>
+        <div class="mini-row"><span>대기 / 처리 / 준비</span><strong id="secondPhase">0.0 / 0.0 / 0.0 L</strong></div>
+        <div class="sub" id="secondStatus">대기 중</div>
+        <div class="mini-row"><span>현재 처리속도</span><strong id="secondSpeedText">100.0%</strong></div>
+        <div class="meter fill-speed"><span id="secondSpeedFill" style="width:100%"></span></div>
+        <button class="btn-filter" onclick="replaceFilter('second')">2차 필터 교체</button>
+      </div>
+    </section>
+
+    <section class="grid-top" style="grid-template-columns: 0.72fr 1.28fr;">
+      <div class="card">
+        <h2>최종 저장</h2>
+        <div class="amount" id="productAmount">0.0 L</div>
+        <div class="sub" id="productStatus">최종 저장량 누적</div>
+        <div style="margin-top:12px" class="mini-row"><span>저장량 표시</span><strong id="productRatioLabel">0.0 L</strong></div>
+        <div class="meter fill-prod"><span id="productFill"></span></div>
+        <div class="footer-note">저장량 바는 각 하우징 최대용량의 합을 기준으로 상대 표시합니다.</div>
+      </div>
+      <div class="card">
+        <h2>운전 로그</h2>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>시간-용량 그래프</h2>
+      <div class="legend">
+        <span><i class="dot" style="background:#f59e0b"></i>가열통</span>
+        <span><i class="dot" style="background:#38bdf8"></i>전처리</span>
+        <span><i class="dot" style="background:#a78bfa"></i>1차 정제</span>
+        <span><i class="dot" style="background:#22c55e"></i>2차 정제</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="historyChart" width="1400" height="340"></canvas>
+      </div>
+      <div class="footer-note">X축은 시간(s), Y축은 각 하우징에 채워진 용량(L)입니다. 최근 데이터만 일정 개수 유지합니다.</div>
+    </section>
+  </div>
+
+  <script>
+    let game = null;
+    let timer = null;
+    const HISTORY_LIMIT = 300;
+
+    function $(id) { return document.getElementById(id); }
+    function fmt(n) { return Number(n).toFixed(1); }
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function getNum(id, fallback) {
+      const v = Number($(id).value);
+      return Number.isFinite(v) ? v : fallback;
+    }
+
+    function readSettings() {
+      return {
+        feedRate: clamp(getNum('feedRate', 30), 1, 100000),
+        speedMultiplier: clamp(getNum('speedMultiplier', 1), 1, 16),
+
+        heatCap: clamp(getNum('heatCap', 200), 10, 100000),
+        preCap: clamp(getNum('preCap', 120), 10, 100000),
+        firstCap: clamp(getNum('firstCap', 100), 10, 100000),
+        secondCap: clamp(getNum('secondCap', 80), 10, 100000),
+
+        heatWait: clamp(getNum('heatWait', 8), 0, 100000),
+        heatProcess: clamp(getNum('heatProcess', 6), 0, 100000),
+        preWait: clamp(getNum('preWait', 2), 0, 100000),
+        preProcess: clamp(getNum('preProcess', 6), 0, 100000),
+        firstWait: clamp(getNum('firstWait', 2), 0, 100000),
+        firstProcess: clamp(getNum('firstProcess', 8), 0, 100000),
+        secondWait: clamp(getNum('secondWait', 2), 0, 100000),
+        secondProcess: clamp(getNum('secondProcess', 10), 0, 100000),
+
+        preOutRate: clamp(getNum('preOutRate', 25), 1, 100000),
+        firstOutRate: clamp(getNum('firstOutRate', 20), 1, 100000),
+        secondOutRate: clamp(getNum('secondOutRate', 18), 1, 100000),
+
+        preDegStepLiters: clamp(getNum('preDegStepLiters', 20), 0.1, 100000),
+        preDegStepPercent: clamp(getNum('preDegStepPercent', 0.2), 0, 100),
+        firstDegStepLiters: clamp(getNum('firstDegStepLiters', 20), 0.1, 100000),
+        firstDegStepPercent: clamp(getNum('firstDegStepPercent', 0.2), 0, 100),
+        secondDegStepLiters: clamp(getNum('secondDegStepLiters', 20), 0.1, 100000),
+        secondDegStepPercent: clamp(getNum('secondDegStepPercent', 0.2), 0, 100)
+      };
+    }
+
+    function createGame() {
+      const settings = readSettings();
+      return {
+        running: false,
+        time: 0,
+        cycles: 0,
+        productVol: 0,
+        settings,
+        history: [],
+        heat: {
+          amount: 0,
+          state: 'FILLING',
+          waitLeft: 0,
+          processLeft: 0
+        },
+        pre: createHousingState(),
+        first: createHousingState(),
+        second: createHousingState(),
+        alerts: { pre: false, first: false, second: false }
+      };
+    }
+
+    function createHousingState() {
+      return {
+        packets: [],
+        processedVolume: 0,
+        speedFactor: 1
+      };
+    }
+
+    function amountOf(stageKey) {
+      if (stageKey === 'heat') return game.heat.amount;
+      return game[stageKey].packets.reduce((sum, p) => sum + p.volume, 0);
+    }
+
+    function phaseVolumes(stageKey) {
+      const out = { waiting: 0, processing: 0, ready: 0 };
+      game[stageKey].packets.forEach(p => {
+        out[p.phase] += p.volume;
+      });
+      return out;
+    }
+
+    function stageSpeedFactor(stageKey) {
+      return game[stageKey].speedFactor;
+    }
+
+    function recalcSpeedFactor(stageKey) {
+      const s = game.settings;
+      const stage = game[stageKey];
+      const stepLiters = s[stageKey + 'DegStepLiters'];
+      const stepPercent = s[stageKey + 'DegStepPercent'];
+      const reduction = (stage.processedVolume / stepLiters) * (stepPercent / 100);
+      stage.speedFactor = clamp(1 - reduction, 0.05, 1);
+    }
+
+    function makePacket(stageKey, volume) {
+      const wait = game.settings[stageKey + 'Wait'];
+      const process = game.settings[stageKey + 'Process'];
+      let phase = 'waiting';
+      if (wait <= 0 && process > 0) phase = 'processing';
+      if (wait <= 0 && process <= 0) phase = 'ready';
+      return {
+        volume,
+        phase,
+        waitLeft: wait,
+        processLeft: process
+      };
+    }
+
+    function addPacket(stageKey, volume) {
+      if (volume <= 0.000001) return;
+      game[stageKey].packets.push(makePacket(stageKey, volume));
+    }
+
+    function updatePacketProgress(stageKey, dt) {
+      const factor = stageSpeedFactor(stageKey);
+      game[stageKey].packets.forEach(packet => {
+        if (packet.phase === 'waiting') {
+          packet.waitLeft -= dt;
+          if (packet.waitLeft <= 0) {
+            packet.phase = packet.processLeft > 0 ? 'processing' : 'ready';
+          }
+        }
+        if (packet.phase === 'processing') {
+          packet.processLeft -= dt * factor;
+          if (packet.processLeft <= 0) {
+            packet.phase = 'ready';
+          }
+        }
+      });
+    }
+
+    function dischargeStage(stageKey, nextStageKey, dt) {
+      const maxOutPerTick = (game.settings[stageKey + 'OutRate'] / 60) * dt;
+      let movable = maxOutPerTick;
+      const arr = game[stageKey].packets;
+
+      for (let i = 0; i < arr.length && movable > 0.000001; ) {
+        const p = arr[i];
+        if (p.phase !== 'ready') {
+          i++;
+          continue;
+        }
+
+        const nextFree = nextStageKey
+          ? Math.max(0, game.settings[nextStageKey + 'Cap'] - amountOf(nextStageKey))
+          : Infinity;
+
+        if (nextStageKey && nextFree <= 0.000001) break;
+
+        const move = Math.min(movable, p.volume, nextFree);
+        if (move <= 0.000001) {
+          i++;
+          continue;
+        }
+
+        if (nextStageKey) addPacket(nextStageKey, move);
+        else game.productVol += move;
+
+        p.volume -= move;
+        movable -= move;
+        game[stageKey].processedVolume += move;
+        recalcSpeedFactor(stageKey);
+
+        if (p.volume <= 0.000001) arr.splice(i, 1);
+        else i++;
+      }
+    }
+
+    function simulateHeat(dt) {
+      const s = game.settings;
+      const inflow = (s.feedRate / 60) * dt;
+      const discharge = inflow;
+      const h = game.heat;
+
+      if (h.state === 'FILLING') {
+        h.amount = Math.min(s.heatCap, h.amount + inflow);
+        if (h.amount >= s.heatCap - 0.000001) {
+          h.amount = s.heatCap;
+          h.state = 'WAITING';
+          h.waitLeft = s.heatWait;
+          addLog('가열통이 설정 용량에 도달했습니다. 대기 단계로 전환합니다.');
+        }
+      } else if (h.state === 'WAITING') {
+        h.waitLeft = Math.max(0, h.waitLeft - dt);
+        if (h.waitLeft <= 0.000001) {
+          if (s.heatProcess > 0) {
+            h.state = 'PROCESSING';
+            h.processLeft = s.heatProcess;
+            addLog('가열통 대기 종료. 처리 단계로 전환합니다.');
+          } else {
+            h.state = 'DISCHARGING';
+            addLog('가열통 대기 종료. 전처리 하우징으로 배출을 시작합니다.');
+          }
+        }
+      } else if (h.state === 'PROCESSING') {
+        h.processLeft = Math.max(0, h.processLeft - dt);
+        if (h.processLeft <= 0.000001) {
+          h.state = 'DISCHARGING';
+          addLog('가열통 처리 완료. 전처리 하우징으로 배출을 시작합니다.');
+        }
+      } else if (h.state === 'DISCHARGING') {
+        const preFree = Math.max(0, s.preCap - amountOf('pre'));
+        const move = Math.min(discharge, h.amount, preFree);
+        if (move > 0.000001) {
+          addPacket('pre', move);
+          h.amount -= move;
+        }
+        if (h.amount <= 0.000001) {
+          h.amount = 0;
+          h.state = 'FILLING';
+          game.cycles += 1;
+          addLog(`가열 배치 ${game.cycles}회차가 전처리 하우징으로 모두 이송되었습니다.`);
+        }
+      }
+    }
+
+    function recordHistory() {
+      game.history.push({
+        t: game.time,
+        heat: amountOf('heat'),
+        pre: amountOf('pre'),
+        first: amountOf('first'),
+        second: amountOf('second')
+      });
+      if (game.history.length > HISTORY_LIMIT) game.history.shift();
+    }
+
+    function checkAlerts() {
+      ['pre','first','second'].forEach(key => {
+        const factor = stageSpeedFactor(key);
+        if (factor < 0.25 && !game.alerts[key]) {
+          game.alerts[key] = true;
+          addLog(`${stageLabel(key)} 처리속도가 25% 미만으로 감소했습니다. 필터 교체가 필요합니다.`);
+        }
+        if (factor >= 0.25) game.alerts[key] = false;
+      });
+    }
+
+    function stageLabel(key) {
+      return key === 'pre' ? '전처리' : key === 'first' ? '1차 정제' : '2차 정제';
+    }
+
+    function tick() {
+      const dt = 0.1 * game.settings.speedMultiplier;
+      game.time += dt;
+
+      updatePacketProgress('pre', dt);
+      updatePacketProgress('first', dt);
+      updatePacketProgress('second', dt);
+
+      dischargeStage('second', null, dt);
+      dischargeStage('first', 'second', dt);
+      dischargeStage('pre', 'first', dt);
+      simulateHeat(dt);
+      checkAlerts();
+      recordHistory();
+      render();
+    }
+
+    function addLog(message) {
+      const box = $('logBox');
+      const item = document.createElement('div');
+      item.className = 'log-item';
+      item.innerHTML = `<span class="log-time">t=${fmt(game.time)}s</span>${message}`;
+      box.prepend(item);
+      while (box.children.length > 120) box.removeChild(box.lastChild);
+    }
+
+    function setRunning(running) {
+      game.running = running;
+      if (running) {
+        if (timer) clearInterval(timer);
+        timer = setInterval(tick, 100);
+      } else {
+        if (timer) clearInterval(timer);
+        timer = null;
+      }
+      $('startBtn').disabled = running;
+      $('pauseBtn').disabled = !running;
+    }
+
+    function replaceFilter(stageKey) {
+      game[stageKey].processedVolume = 0;
+      recalcSpeedFactor(stageKey);
+      game.alerts[stageKey] = false;
+      addLog(`${stageLabel(stageKey)} 필터를 교체했습니다. 처리속도가 100%로 복구되었습니다.`);
+      render();
+    }
+
+    function renderStage(stageKey, cardId, amountId, fillId, phaseId, statusId, speedTextId, speedFillId, colorWarn) {
+      const s = game.settings;
+      const amount = amountOf(stageKey);
+      const cap = s[stageKey + 'Cap'];
+      const ratio = amount / cap;
+      const phases = phaseVolumes(stageKey);
+      const factor = stageSpeedFactor(stageKey);
+      const processed = game[stageKey].processedVolume;
+      const outRate = s[stageKey + 'OutRate'];
+      const degStepLiters = s[stageKey + 'DegStepLiters'];
+      const degStepPercent = s[stageKey + 'DegStepPercent'];
+
+      $(amountId).textContent = `${fmt(amount)} / ${fmt(cap)} L`;
+      $(fillId).style.width = `${Math.min(100, ratio * 100)}%`;
+      $(phaseId).textContent = `${fmt(phases.waiting)} / ${fmt(phases.processing)} / ${fmt(phases.ready)} L`;
+      $(statusId).textContent =
+        `대기 ${fmt(s[stageKey + 'Wait'])}초 · 처리 ${fmt(s[stageKey + 'Process'])}초 · 최대 배출 ${fmt(outRate)} L/min · ` +
+        `누적 처리량 ${fmt(processed)}L · ${fmt(degStepLiters)}L당 ${fmt(degStepPercent)}% 속도 감소`;
+      $(speedTextId).textContent = `${fmt(factor * 100)}%`;
+      $(speedFillId).style.width = `${Math.max(0, Math.min(100, factor * 100))}%`;
+
+      const el = $(cardId);
+      el.classList.remove('warning', 'danger');
+      if (factor < 0.2) el.classList.add('danger');
+      else if (factor < 0.45 || ratio > 0.9) el.classList.add('warning');
+    }
+
+    function renderHeat() {
+      const s = game.settings;
+      const h = game.heat;
+      const ratio = h.amount / s.heatCap;
+      $('heatAmount').textContent = `${fmt(h.amount)} / ${fmt(s.heatCap)} L`;
+      $('heatFill').style.width = `${Math.min(100, ratio * 100)}%`;
+
+      let mode = '대기';
+      let stateText = '준비';
+      let status = '준비 중';
+      if (h.state === 'FILLING') {
+        mode = '충전 중';
+        stateText = 'FILLING';
+        status = `가열통 충전 중 · 유입 ${fmt(s.feedRate)} L/min`;
+      } else if (h.state === 'WAITING') {
+        mode = '대기 중';
+        stateText = 'WAITING';
+        status = `대기 남은 시간 ${fmt(h.waitLeft)}초`;
+      } else if (h.state === 'PROCESSING') {
+        mode = '처리 중';
+        stateText = 'PROCESSING';
+        status = `처리 남은 시간 ${fmt(h.processLeft)}초`;
+      } else if (h.state === 'DISCHARGING') {
+        mode = '배출 중';
+        stateText = 'DISCHARGING';
+        status = `전처리로 이송 중 · 최대 ${fmt(s.feedRate)} L/min`;
+      }
+
+      $('heatMode').textContent = mode;
+      $('heatStateText').textContent = stateText;
+      $('heatStatus').textContent = status;
+      $('heatExtra').textContent = `설정값: 대기 ${fmt(s.heatWait)}초 / 처리 ${fmt(s.heatProcess)}초`;
+
+      const el = $('heatCard');
+      el.classList.remove('warning', 'danger');
+      if (ratio > 0.9) el.classList.add('warning');
+    }
+
+    function renderStats() {
+      const s = game.settings;
+      $('timeStat').textContent = `${fmt(game.time)} s`;
+      $('cycleStat').textContent = String(game.cycles);
+      $('speedStat').textContent = `${s.speedMultiplier}x`;
+      $('productStat').textContent = `${fmt(game.productVol)} L`;
+      $('feedStat').textContent = `${fmt(s.feedRate)} L/min`;
+      $('sampleStat').textContent = String(game.history.length);
+
+      $('productAmount').textContent = `${fmt(game.productVol)} L`;
+      $('productStatus').textContent = '최종 저장량 누적';
+      $('productRatioLabel').textContent = `${fmt(game.productVol)} L`;
+      const reference = s.heatCap + s.preCap + s.firstCap + s.secondCap;
+      $('productFill').style.width = `${Math.min(100, (game.productVol / Math.max(reference, 1)) * 100)}%`;
+    }
+
+    function drawChart() {
+      const canvas = $('historyChart');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const cssWidth = Math.max(300, Math.floor(rect.width));
+      const cssHeight = Math.max(220, Math.floor(rect.height));
+      canvas.width = cssWidth * dpr;
+      canvas.height = cssHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+      const padding = { left: 56, right: 18, top: 18, bottom: 34 };
+      const w = cssWidth - padding.left - padding.right;
+      const h = cssHeight - padding.top - padding.bottom;
+
+      ctx.fillStyle = '#091321';
+      ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+      const data = game.history;
+      const maxY = Math.max(
+        game.settings.heatCap,
+        game.settings.preCap,
+        game.settings.firstCap,
+        game.settings.secondCap,
+        ...data.flatMap(d => [d.heat, d.pre, d.first, d.second]),
+        1
+      );
+
+      const minT = data.length ? data[0].t : 0;
+      const maxT = data.length ? data[data.length - 1].t : 1;
+      const timeSpan = Math.max(maxT - minT, 1);
+
+      ctx.strokeStyle = 'rgba(159,179,202,0.20)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i <= 5; i++) {
+        const y = padding.top + (h / 5) * i;
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(padding.left + w, y);
+      }
+      for (let i = 0; i <= 5; i++) {
+        const x = padding.left + (w / 5) * i;
+        ctx.moveTo(x, padding.top);
+        ctx.lineTo(x, padding.top + h);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(padding.left, padding.top);
+      ctx.lineTo(padding.left, padding.top + h);
+      ctx.lineTo(padding.left + w, padding.top + h);
+      ctx.stroke();
+
+      ctx.fillStyle = '#cfe1f6';
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 5; i++) {
+        const value = maxY - (maxY / 5) * i;
+        const y = padding.top + (h / 5) * i;
+        ctx.fillText(fmt(value), padding.left - 8, y);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i <= 5; i++) {
+        const t = minT + (timeSpan / 5) * i;
+        const x = padding.left + (w / 5) * i;
+        ctx.fillText(fmt(t), x, padding.top + h + 8);
+      }
+
+      ctx.save();
+      ctx.translate(16, padding.top + h / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('용량 (L)', 0, 0);
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('시간 (s)', padding.left + w / 2, cssHeight - 4);
+
+      const series = [
+        { key: 'heat', color: '#f59e0b' },
+        { key: 'pre', color: '#38bdf8' },
+        { key: 'first', color: '#a78bfa' },
+        { key: 'second', color: '#22c55e' }
+      ];
+
+      series.forEach(s => {
+        if (data.length === 0) return;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        data.forEach((point, idx) => {
+          const x = padding.left + ((point.t - minT) / timeSpan) * w;
+          const y = padding.top + h - (point[s.key] / maxY) * h;
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+    }
+
+    function render() {
+      renderStats();
+      renderHeat();
+      renderStage('pre', 'preCard', 'preAmount', 'preFill', 'prePhase', 'preStatus', 'preSpeedText', 'preSpeedFill');
+      renderStage('first', 'firstCard', 'firstAmount', 'firstFill', 'firstPhase', 'firstStatus', 'firstSpeedText', 'firstSpeedFill');
+      renderStage('second', 'secondCard', 'secondAmount', 'secondFill', 'secondPhase', 'secondStatus', 'secondSpeedText', 'secondSpeedFill');
+      drawChart();
+    }
+
+    function resetGame() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      game = createGame();
+      $('logBox').innerHTML = '';
+      addLog('새 시뮬레이션이 시작되었습니다.');
+      addLog(`설정 적용: 유입 ${fmt(game.settings.feedRate)} L/min, 배속 ${game.settings.speedMultiplier}x`);
+      recordHistory();
+      render();
+      $('startBtn').disabled = false;
+      $('pauseBtn').disabled = true;
+    }
+
+    $('startBtn').addEventListener('click', () => {
+      if (!game) resetGame();
+      setRunning(true);
+      addLog('설비 가동 시작.');
+    });
+
+    $('pauseBtn').addEventListener('click', () => {
+      setRunning(false);
+      addLog('설비 일시정지.');
+    });
+
+    $('resetBtn').addEventListener('click', resetGame);
+
+    $('speedMultiplier').addEventListener('change', () => {
+      if (!game) return;
+      game.settings.speedMultiplier = clamp(getNum('speedMultiplier', 1), 1, 16);
+      addLog(`배속이 ${game.settings.speedMultiplier}x 로 변경되었습니다.`);
+      render();
+    });
+
+    window.addEventListener('resize', () => {
+      if (game) drawChart();
+    });
+
+    window.replaceFilter = replaceFilter;
+    resetGame();
+  </script>
+</body>
+</html>
