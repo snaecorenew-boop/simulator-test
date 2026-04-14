@@ -395,6 +395,10 @@
               <option value="4">4x</option>
               <option value="8">8x</option>
               <option value="16">16x</option>
+              <option value="32">32x</option>
+              <option value="64">64x</option>
+              <option value="128">128x</option>
+              <option value="256">256x</option>
             </select>
           </div>
         </div>
@@ -659,7 +663,7 @@
     function readSettings() {
       return {
         feedRate: clamp(getNum('feedRate', 30), 1, 100000),
-        speedMultiplier: clamp(getNum('speedMultiplier', 1), 1, 16),
+        speedMultiplier: clamp(getNum('speedMultiplier', 1), 1, 256),
 
         heatCap: clamp(getNum('heatCap', 200), 10, 100000),
         preCap: clamp(getNum('preCap', 120), 10, 100000),
